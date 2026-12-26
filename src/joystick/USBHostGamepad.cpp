@@ -38,7 +38,11 @@ bool USBHostHIDGamepadClass::claim(uint8_t dev_addr, uint8_t idx, uint8_t protoc
 #endif
     // TODO: trigger a joystick setup or load existing config
     ExtCmdQueue::ExternalCmd extcmd;
-    extcmd.cmd = ExtCmd::JOYSTICKMODE2;
+
+    if( c64_joy_idx == 0 ) // this gamepad is on port 1
+      extcmd.cmd = ExtCmd::KBJOYSTICKMODE1;
+    else                   // this gamepad is on port 2
+      extcmd.cmd = ExtCmd::JOYSTICKMODE2;
     ExtCmdQueue::getInstance().push(extcmd);
     return true;
   }
@@ -52,7 +56,10 @@ void USBHostHIDGamepadClass::onUnmount(uint8_t dev_addr, uint8_t idx) {
 #endif
 
   ExtCmdQueue::ExternalCmd extcmd;
-  extcmd.cmd = ExtCmd::JOYSTICKMODEOFF;
+  if( c64_joy_idx == 0 ) // this gamepad is on port 1
+    extcmd.cmd = ExtCmd::KBJOYSTICKMODEOFF;
+  else                   // this gamepad is on port 2
+    extcmd.cmd = ExtCmd::JOYSTICKMODEOFF;
   ExtCmdQueue::getInstance().push(extcmd);
   USBHostHIDGamepad::onUnmount(dev_addr, idx);
 }
