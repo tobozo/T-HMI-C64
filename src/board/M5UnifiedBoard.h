@@ -32,6 +32,7 @@
 #ifdef ARDUINO_M5STACK_TAB5
 
 #include "BoardDriver.h"
+
 #include <M5Unified.h>
 
 #if defined USE_USBHID_KEYBOARD || defined USE_USB_HOST_GAMEPAD
@@ -47,7 +48,6 @@
 #include <USBHostHIDGamepad.h>
 #endif
 
-
 #if defined USE_USBHID_KEYBOARD || defined USE_USB_HOST_GAMEPAD
 // shared pointer for USB Host HID devices
 class M5UnifiedBoard;
@@ -56,28 +56,13 @@ inline M5UnifiedBoard* boardPtr = nullptr;
 
 class M5UnifiedBoard : public BoardDriver {
 public:
-  void init() override {
-    M5.begin();
-    boardPtr = this;
-  }
 
-  void update() override {
-
-    static uint8_t cnt = 0;
-    auto mod = cnt %2;
-#if defined USE_USBHID_KEYBOARD || defined USE_USB_HOST_GAMEPAD
-    if( mod == 0 )
-      USBHost.task();
-    else
-#endif
-    if( mod == 1 )
-      M5.update();
-    cnt++;
-  }
+  void init() override;
+  void update() override;
 
   uint16_t getBatteryVoltage() override { return 4000; }
 
-  void powerOff() override { M5.Power.powerOff(); }
+  void powerOff() override;
 };
 
 #endif

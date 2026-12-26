@@ -83,12 +83,6 @@ void ESPUSBHIDKeyboard::init() {
 
 void ESPUSBHIDKeyboard::scanKeyboard() {
 
-#if defined USE_USB_HOST_GAMEPAD
-  if( gamepadDriverPtr ) {
-    gamepadDriverPtr->pollGamepads();
-  }
-#endif
-
   if (!USBHostKeyboard.mounted() || !USBHostKeyboard.available())
     return;
 

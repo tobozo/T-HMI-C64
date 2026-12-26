@@ -34,7 +34,7 @@ bool USBHostHIDGamepadClass::claim(uint8_t dev_addr, uint8_t idx, uint8_t protoc
 
   if (claimable) { // is gamepad
 #if defined DEBUG_USH_GAMEPAD
-    printf("gamepad #%d was unplugged\n", c64_joy_idx);
+    printf("gamepad #%d was plugged in\n", c64_joy_idx);
 #endif
     // TODO: trigger a joystick setup or load existing config
     ExtCmdQueue::ExternalCmd extcmd;
