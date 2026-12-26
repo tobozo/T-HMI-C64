@@ -36,6 +36,14 @@ public:
    */
   virtual void init() = 0;
 
+
+  /**
+   * @brief Optionnally run a board-specific short task call
+   *
+   * This method must not consume too many cycles
+   */
+  virtual void update() { }
+
   /**
    * @brief Retrieves the current battery voltage in millivolts.
    *

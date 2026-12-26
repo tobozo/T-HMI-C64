@@ -29,13 +29,23 @@
 #if defined USE_USBHID_KEYBOARD
 
 
+#if defined USE_USB_HOST_GAMEPAD
+#include "joystick/USBHostGamepad.h"
+extern USBHostHIDGamepadDriver* gamepadDriverPtr;
+#endif
+
+extern M5UnifiedBoard* boardPtr;
+
+
 bool USBHostKeyboardClass::claim(uint8_t dev_addr, uint8_t idx,
                                  uint8_t protocol, const uint8_t *report_desc,
                                  uint16_t desc_len) {
   bool claimable =
       USBHostHIDKeyboard::claim(dev_addr, idx, protocol, report_desc, desc_len);
   if (claimable) { // is keyboard
+#if defined DEBUG_USH_KEYBOARD
     printf("A keyboard was plugged in\n");
+#endif
     // TODO: ExtCmdQueue something to trigger a signal in the UI
     return true;
   }
@@ -45,7 +55,9 @@ bool USBHostKeyboardClass::claim(uint8_t dev_addr, uint8_t idx,
 
 
 void USBHostKeyboardClass::onUnmount(uint8_t dev_addr, uint8_t idx) {
+#if defined DEBUG_USH_KEYBOARD
   printf("A keyboard was unplugged\n");
+#endif
   // TODO: ExtCmdQueue something to trigger a signal in the UI
   USBHostHIDKeyboard::onUnmount(dev_addr, idx);
 }
@@ -62,13 +74,6 @@ void ESPUSBHIDKeyboard::init() {
   USBHostKeyboard.registerWithHost();
   USBHostKeyboard.setNotifyOnChangeOnly(KEYBOARD_NOTIFY_ON_CHANGE_ONLY != 0);
 
-  if (!USBHost.begin()) {
-    PlatformManager::getInstance().log(LOG_INFO, "m5gfx",
-                                       "USBHost.begin() failed");
-    return;
-  }
-  PlatformManager::getInstance().log(LOG_INFO, "m5gfx", "HID Host ready.");
-
   // std::string locale = FileConfig::getHIDKeyboardLocale();
   keyboardLayout = ESPUSBHIDKeyboardFactory::createFromString("en_US");
 
@@ -78,7 +83,11 @@ void ESPUSBHIDKeyboard::init() {
 
 void ESPUSBHIDKeyboard::scanKeyboard() {
 
-  USBHost.task(); // TODO: move this to C64Sys loop
+#if defined USE_USB_HOST_GAMEPAD
+  if( gamepadDriverPtr ) {
+    gamepadDriverPtr->pollGamepads();
+  }
+#endif
 
   if (!USBHostKeyboard.mounted() || !USBHostKeyboard.available())
     return;
@@ -113,20 +122,25 @@ void ESPUSBHIDKeyboard::scanKeyboard() {
 
     if (c != 0) {
       key = c;
+#if defined DEBUG_USH_KEYBOARD
       char str[2] = {c, 0};
       printf("Got ascii keycode 0x%02x / char 0x%02x '%s' with modifier "
              "0x%02x\n",
              keys[i], c, str, modifiers);
+#endif
     } else { // virtual key ?
       c = usbHostHidKeyboardUsageToArduinoVirtualKey(keys[i]);
       if (c != 0) {
         key = c;
+#if defined DEBUG_USH_KEYBOARD
         printf(
             "Got virtual keycode 0x%02x / char 0x%02x with modifier 0x%02x\n",
             keys[i], c, modifiers);
-      } else
+      } else {
         printf("Got Unknown keycode 0x%02x with modifier 0x%02x\n", keys[i],
                modifiers);
+#endif
+      }
     }
   }
 
@@ -144,6 +158,14 @@ void ESPUSBHIDKeyboard::scanKeyboard() {
     if (key == KEY_DELETE && lctrl && (lalt || ralt)) { // CTRL+ALT+DEL
       printf("It is now safe to turn off your computer\n");
     }
+
+#if defined USE_USB_HOST_GAMEPAD
+    if( boardPtr ) {
+      uint8_t joyValue1 = gamepadDriverPtr->getGamepadValue(0);
+      uint8_t joyValue2 = gamepadDriverPtr->getGamepadValue(1);
+    }
+#endif
+
 
     if (joystickActive) {
       switch (key) {
@@ -198,11 +220,13 @@ void ESPUSBHIDKeyboard::scanKeyboard() {
       setCodes(0xff, 0xff, 0x00);
     }
   } else {
+#if defined DEBUG_USH_KEYBOARD
     if (modifiers == 0) {
       printf("Key release\n");
     } else {
       printf("mod 0x%02x\n", modifiers);
     }
+#endif
     setCodes(0xff, 0xff, 0x00);
   }
 }
@@ -241,8 +265,10 @@ ESPUSBHIDKeyboard::getKeyCodes(uint32_t key, bool shift, bool altGr) {
   if (it != map.end()) {
     return it->second;
   }
+#if defined DEBUG_USH_KEYBOARD
   printf("Key 0x%02x (shift=%d, altgr=%d) not found\n", (uint8_t)key, shift,
          altGr);
+#endif
   return std::nullopt;
 }
 
