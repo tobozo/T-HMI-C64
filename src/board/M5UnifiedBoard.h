@@ -61,7 +61,7 @@ public:
     boardPtr = this;
   }
 
-  void loop() override {
+  void update() override {
 
     static uint8_t cnt = 0;
     auto mod = cnt %2;
