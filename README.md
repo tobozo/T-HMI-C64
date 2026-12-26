@@ -6,11 +6,11 @@ A C64 emulator originally developed for the  [Lilygo T-HMI](https://lilygo.cc/pr
 The emulator was later expanded to support the
 [Lilygo T-Display S3 AMOLED](https://lilygo.cc/products/t-display-s3-amoled?srsltid=AfmBOoq3R6k7Wx7UcW6C1HozzFvwgN2AkHtXgrbJKdD2U9mv75vTSvJI), the [ESP32-S3-LCD-2.8 from Waveshare](https://www.waveshare.com/product/esp32-s3-touch-lcd-2.8.htm)
 and the [ESP32 CYD board](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display).
+The [M5Stack Tab5](https://docs.m5stack.com/en/core/Tab5) with an ESP32-P4 is supported as well.
 The emulator is also running on an ESP32-S3 with a 64x64 or a 128x64 LED matrix panel.
 
 Keyboard input is implemented via a custom Android app and/or via a web interface.
 The Android app communicates with the emulator via Bluetooth Low Energy (BLE).
-The web keyboard was provided by uliuc@gmx.net.
 A combined mode allows using both the Android app and the web interface simultaneously for keyboard input.  
 Further a "joystick-only" operation is possible for most games.
 
@@ -30,6 +30,12 @@ See [here](LEDMatrixWall.md) for details on the construction of the LED matrix w
 ![Build Status](https://github.com/retroelec/T-HMI-C64/actions/workflows/build.yml/badge.svg)
 
 Contact: retroelec42@gmail.com
+
+## Development Note
+
+The core of this emulator was written from scratch without AI assistance.
+Newer features, optimizations and bug fixes were developed with the help of AI
+coding tools; all changes are reviewed and tested manually.
 
 ## News
 
@@ -137,6 +143,22 @@ Joystick connections:
 - connect CN1, IO22 to Arduino joystick D pin (for D button, blue cable)
 
 Switch voltage to 3.3V on the Arduino joystick module.
+
+### M5Stack Tab5
+
+The [M5Stack Tab5](https://docs.m5stack.com/en/core/Tab5) is the first ESP32-P4 board supported by the emulator.
+It has a 5-inch 1280x720 display, an SD card slot and a USB-A host port.
+The C64 screen is drawn three times larger (960x600) and centered, the rest of the display is filled with the border colour.
+The board has neither a BLE keyboard nor free GPIO pins for an Arduino joystick, so a USB keyboard and/or a USB gamepad
+is plugged into the USB-A port (a USB hub works as well).
+
+This board profile was contributed by [tobozo](https://github.com/tobozo).
+I don't own a Tab5 myself, so it is tested by him rather than by me - treat it as experimental for now.
+The audio output goes through the speaker API of M5Unified and is not perfect yet.
+
+The board is built with Arduino core 4.0.0 and the M5Unified/M5GFX libraries, which is what the `:4.0.0` build image provides:
+
+    make podcompile BOARD=M5TAB5 KEYBOARD=USBHID_KEYBOARD
 
 ### ESP32-S3-WROOM with a 64x64 or a 128x64 LED matrix panel
 
@@ -419,8 +441,17 @@ When you close this screen again, both options are reset to the previous values.
 
 ### Web keyboard
 
+The web keyboard was provided by uliuc@gmx.net.
 If you choosed the web keyboard (Makefile: KEYBOARD := WEB_KEYBOARD), the emulator starts a web server to allow
 keyboard input using a web interface.
+
+Besides the C64 keys the web interface also offers further external commands as
+buttons: LOAD, SAVE, LIST, RESET, volume +/-, joystick port (port 1, port 2,
+off), PAUSE, PERF LOG (performance values in the log), DISP MODE (only effective
+on the LED matrix builds) and POWER OFF.
+
+To attach a d64 file, type its name (without the extension ".d64") into the
+input field and press ATTACH. An empty input field detaches the attached disk.
 
 ### BLEWeb keyboard
 
@@ -437,7 +468,7 @@ The process follows a structured fallback logic:
 - Connection Attempt: The board attempts to establish a connection to the stored local network in Station (STA) mode.
 - Fallback to Access Point (AP): If the connection fails or no credentials are found, the board automatically initializes as an Access Point (AP).
 To configure the device, you must manually disconnect your smartphone or computer from your current Wi-Fi and connect it to the ESP32's broadcasted
-network (T-HMI-C64). Once connected, use the default IP address to access the configuration interface: http://192.168.4.1.
+network "T-HMI-C64" (WPA2 password "c64setup"). Once connected, use the default IP address to access the configuration interface: http://192.168.4.1.
 - Provisioning & Persistence: The web interface provides a list of available networks for the user to select and enter credentials. Once submitted, these values are securely stored in the NVRAM.
 - Reboot & Initialization: After saving the new credentials, the ESP32-S3 performs a software reset. On the subsequent boot, it uses the newly stored data to connect to your normal Wi-Fi network.
 
@@ -489,7 +520,7 @@ You then have the following options to load a program:
 <img src="doc/loadgame.png" alt="load game" width="800"/>
 
 1.  You can load a prg file into memory using an "external command":
-    First type in the name of the program (without extension ".prg"!) so it shows up on the C64 text screen (e.g. dkong).
+    First type in the name of the program (with or without extension ".prg") so it shows up on the C64 text screen (e.g. dkong).
     You then press the LOAD button (cursor must be on the same line and behind or in the middle of the game title).
     If the file is found the text "LOADED" appears on screen, otherwise the text "FILE NOT FOUND" appears.
     Afterwards, as usual, you can start the game by typing "RUN" followed by pressing the button RETURN.
@@ -576,7 +607,7 @@ given with or without the extension ".d64".
 - Copy the c64 rom/disk files (.prg and .d64) to this directory
 - Configure the keyboard layout in a file .config.json (see previous chapter) and copy it also to this directory
 - Start the emulator with `./c64linux` (Linux), `./c64mac` (Mac) or `c64win.exe` (Windows)
-- Use the `-scale` parameter to change the size of the emulator window
+- Use the `-scale` parameter to change the size of the emulator window (1 to 8), `-scale full` starts the emulator in fullscreen mode (the image is scaled to the screen and keeps its aspect ratio)
 - Press rctrl + h in the emulator window to display a simple help page on the emulated C64 screen
 - You can use rctrl-a to attach a .d64 file
 - You can use rctrl-k and rctrl-j to configure a keyboard joystick and a "real" joystick offering the possibilty to play two player games
@@ -588,10 +619,6 @@ given with or without the extension ".d64".
 
 <details>
 <summary>Click to expand details</summary>
-
-Development Note: The core of this emulator was written from scratch by hand.
-Newer features, optimizations, and bugfixing are developed with the assistance of AI coding tools,
-with all code reviewed, tested, and verified manually.
 
 ### Class diagram of the emulator
 
@@ -631,15 +658,6 @@ the screen and save/load snapshots. The debugger adds the instruction trace
 with disassembly, single step, breakpoints and write watchpoints, and memory
 access across the whole memory map.
 See [doc/REST-API.md](doc/REST-API.md) for the full endpoint reference.
-
-<!--
-### MCP Server
-
-The MCP server (`tools/c64_mcp_server.py`) exposes the REST endpoints as tools
-for LLM integration, including the debugger (trace, step, breakpoints,
-disassembly, memory access).
-Install: `pip install mcp httpx`
--->
 
 ### Limits and known bugs
 

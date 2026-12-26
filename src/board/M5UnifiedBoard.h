@@ -80,7 +80,5 @@ public:
   void powerOff() override { M5.Power.powerOff(); }
 };
 
-
-
 #endif
 #endif // M5UNIFIED_BOARD_H
